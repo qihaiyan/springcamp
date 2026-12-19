@@ -1,9 +1,6 @@
 package cn.springcamp.spring.ai.htmxchat;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
-import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.model.ChatModel;
@@ -11,6 +8,11 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.session.EventFilter;
+import org.springframework.ai.session.InMemorySessionRepository;
+import org.springframework.ai.session.SessionRepository;
+import org.springframework.ai.session.SessionService;
+import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -25,19 +27,24 @@ import java.util.stream.Collectors;
 public class ChatConfig {
 
     @Bean
-    public ChatMemory chatMemory() {
-        // 内存中的会话记忆，保留每个会话最近 20 条消息
-        return MessageWindowChatMemory.builder().maxMessages(20).build();
+    public SessionRepository sessionRepository() {
+        // 内存中的会话存储，适合演示与测试：重启即丢失，也不跨实例共享。
+        // 声明了 SessionRepository bean 之后，SessionService 由 spring-ai-autoconfigure-model-session 自动装配
+        return InMemorySessionRepository.builder().build();
     }
 
     @Bean
-    public ChatClient chatClient(ChatClient.Builder builder, ChatMemory chatMemory, Environment env) {
+    public ChatClient chatClient(ChatClient.Builder builder, SessionService sessionService, Environment env) {
         ChatClient.Builder target = env.acceptsProfiles(Profiles.of("demo"))
                 ? ChatClient.builder(demoChatModel())   // demo 模式：无需 API Key 的本地假模型
                 : builder;
         return target
                 .defaultSystem("你是 springcamp 示例项目的 AI 助手，请用简洁准确的中文回答问题。")
-                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
+                // SessionAdvisors 构建 turn + memory 两个 advisor；会话记录是只追加的事件日志，
+                // EventFilter.lastN(20) 只决定提示词带最近 20 条消息（按整轮扩展，不会截断一轮对话）
+                .defaultAdvisors(SessionAdvisors.builder(sessionService)
+                        .memory(memory -> memory.eventFilter(EventFilter.lastN(20)))
+                        .build())
                 .build();
     }
 

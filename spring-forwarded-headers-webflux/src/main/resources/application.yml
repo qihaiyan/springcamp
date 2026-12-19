@@ -1,0 +1,10 @@
+server:
+  request:
+    header:
+      forwarded:
+        # web-server：由 Reactor Netty 自己处理；framework：由 Spring 的 ForwardedHeaderTransformer 处理
+        strategy: web-server
+        # x-forwarded（默认）：只认 X-Forwarded-*；rfc-7239：只认标准的 Forwarded 头
+        naming: x-forwarded
+        # 默认忽略 X-Forwarded-Prefix
+        use-prefix: false

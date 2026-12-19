@@ -2,7 +2,10 @@ package cn.springcamp.spring.ai.htmxchat;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -87,6 +90,97 @@ class ApplicationTest {
     void clearRemovesConversation() {
         client.delete().uri("/chat?conversationId=c1").exchange()
                 .expectStatus().isOk();
+    }
+
+    @Test
+    void historyIsCarriedAcrossTurnsOfTheSameConversation() {
+        stubModelEchoesTheQuestion();
+
+        chat("c-memory", "第一轮问题");
+        chat("c-memory", "第二轮问题");
+        chat("c-other", "另一个会话的问题");
+
+        List<Prompt> prompts = promptsSentToModel();
+        // 第 1 轮没有历史
+        assertThat(historyOf(prompts.get(0))).isEmpty();
+        // 第 2 轮：第 1 轮的问答作为历史带给了模型
+        assertThat(historyOf(prompts.get(1)))
+                .extracting(Message::getText)
+                .containsExactly("第一轮问题", "答第一轮问题");
+        // 不同会话 id 之间互相隔离
+        assertThat(historyOf(prompts.get(2))).isEmpty();
+    }
+
+    @Test
+    void deletingAConversationClearsItsHistory() {
+        stubModelEchoesTheQuestion();
+
+        chat("c-clear", "删除前的问题");
+        client.delete().uri("/chat?conversationId=c-clear").exchange().expectStatus().isOk();
+        chat("c-clear", "删除后的问题");
+
+        List<Prompt> prompts = promptsSentToModel();
+        assertThat(historyOf(prompts.get(1))).isEmpty();
+    }
+
+    @Test
+    void historyIsLimitedToTheLastTwentyMessages() {
+        stubModelEchoesTheQuestion();
+
+        for (int i = 1; i <= 12; i++) {
+            chat("c-window", "问题" + i);
+        }
+
+        // 每轮问答占 2 条消息：第 11 轮时前 10 轮共 20 条，刚好都在窗口内
+        List<Prompt> prompts = promptsSentToModel();
+        assertThat(historyOf(prompts.get(10)))
+                .extracting(Message::getText)
+                .contains("问题1", "答问题1", "问题10", "答问题10");
+        // 第 12 轮：窗口只取最近 20 条，第 1 轮滑出
+        assertThat(historyOf(prompts.get(11))).hasSize(20);
+        assertThat(historyOf(prompts.get(11)))
+                .extracting(Message::getText)
+                .doesNotContain("问题1", "答问题1")
+                .contains("问题2", "答问题2", "问题11", "答问题11");
+    }
+
+    /** 让 mock 模型把本轮提问原样回显，便于在后续请求的提示词里认出上一轮的问答 */
+    private void stubModelEchoesTheQuestion() {
+        when(chatModel.getOptions()).thenReturn(DeepSeekChatOptions.builder().build());
+        when(chatModel.stream(any(Prompt.class))).thenAnswer(invocation -> {
+            Prompt prompt = invocation.getArgument(0);
+            String question = prompt.getInstructions().stream()
+                    .filter(m -> m.getMessageType() == MessageType.USER)
+                    .map(Message::getText)
+                    .reduce((first, second) -> second)   // 最后一条用户消息就是本轮提问
+                    .orElse("");
+            return Flux.just(chatResponse("答" + question));
+        });
+    }
+
+    private void chat(String conversationId, String message) {
+        client.post().uri("/chat")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(BodyInserters.fromFormData("message", message).with("conversationId", conversationId))
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(String.class);   // 读完整个 SSE 流，本轮回答才算结束
+    }
+
+    /** mock 模型收到的提示词，按调用先后排列 */
+    private List<Prompt> promptsSentToModel() {
+        return Mockito.mockingDetails(chatModel).getInvocations().stream()
+                .filter(i -> i.getMethod().getName().equals("stream"))
+                .map(i -> (Prompt) i.getArgument(0))
+                .toList();
+    }
+
+    /** 提示词里除 system 消息和本轮提问之外的历史消息 */
+    private static List<Message> historyOf(Prompt prompt) {
+        List<Message> nonSystem = prompt.getInstructions().stream()
+                .filter(m -> m.getMessageType() != MessageType.SYSTEM)
+                .toList();
+        return nonSystem.subList(0, nonSystem.size() - 1);
     }
 
     private static ChatResponse chatResponse(String text) {

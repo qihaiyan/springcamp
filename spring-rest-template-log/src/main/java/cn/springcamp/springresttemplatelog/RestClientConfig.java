@@ -19,7 +19,7 @@ import org.apache.hc.core5.pool.PoolConcurrencyPolicy;
 import org.apache.hc.core5.pool.PoolReusePolicy;
 import org.apache.hc.core5.util.TimeValue;
 import org.apache.hc.core5.util.Timeout;
-import org.springframework.boot.restclient.RestTemplateBuilder;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -32,7 +32,7 @@ import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.jspecify.annotations.NonNull;
 import org.springframework.util.StreamUtils;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -46,7 +46,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 @Configuration
-public class RestTemplateConfig {
+public class RestClientConfig {
 
     @SuppressWarnings("deprecation")
     public CloseableHttpClient httpClient() {
@@ -85,11 +85,18 @@ public class RestTemplateConfig {
                 .build();
     }
 
+    // Register the Apache HttpClient (with the custom DNS resolver) as the default request factory.
+    // Do not set it with builder.requestFactory(...) in restClient(...) below: that would override
+    // the MockRestServiceServer that tests bind to the auto-configured RestClient.Builder.
     @Bean
-    public RestTemplate restTemplate(RestTemplateBuilder builder) {
+    public ClientHttpRequestFactoryBuilder<HttpComponentsClientHttpRequestFactory> clientHttpRequestFactoryBuilder() {
+        return ClientHttpRequestFactoryBuilder.of(() -> new HttpComponentsClientHttpRequestFactory(httpClient()));
+    }
+
+    @Bean
+    public RestClient restClient(RestClient.Builder builder) {
         return builder
-                .requestFactory(() -> new HttpComponentsClientHttpRequestFactory(httpClient()))
-                .interceptors(new CustomClientHttpRequestInterceptor())
+                .requestInterceptor(new CustomClientHttpRequestInterceptor())
                 .build();
     }
 

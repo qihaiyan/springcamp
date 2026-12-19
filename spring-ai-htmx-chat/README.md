@@ -18,7 +18,7 @@ animation, and the send button is locked to prevent duplicate submissions.
 ## Features
 
 - **Streaming**: the AI answer streams token by token over SSE (`text/event-stream`) with a typing animation
-- **Multi-turn chat**: server-side `MessageWindowChatMemory` keeps context per conversation id (last 20 messages)
+- **Multi-turn chat**: server-side session memory (Spring AI's Session API, in-memory) keeps context per conversation id (last 20 messages)
 - **New conversation**: one click switches to a new conversation id and clears both server memory and the page
 - **No frontend build**: htmx/Alpine.js from CDN, styles in a single hand-written CSS file
 
@@ -71,8 +71,8 @@ Browser                                  Server
 - **Alpine.js**: listens to `@htmx:before:request` (lock input, clear the box), `@htmx:finally:request`
   (unlock when the stream ends) and `@htmx:sse:after:message` (scroll to bottom after each message),
   managing button/empty-state UI
-- **Spring AI**: `ChatClient` + `MessageChatMemoryAdvisor` provide memory-aware streaming chat; the
-  conversation id is passed per request via the `ChatMemory.CONVERSATION_ID` parameter
+- **Spring AI**: `ChatClient` + `SessionAdvisors` (Session API, the replacement for the deprecated `ChatMemory`)
+  provide memory-aware streaming chat; the conversation id is passed per request via `SessionAdvisors.session(...)`
 - **XSS protection**: user messages rendered with `th:text`; model tokens escaped manually before output
 
 ## Key files
@@ -80,7 +80,7 @@ Browser                                  Server
 | File | Description |
 | --- | --- |
 | `ChatController.java` | POST /chat returns the SSE stream (skeleton message + per-token hx-partial messages); DELETE clears the conversation |
-| `ChatConfig.java` | ChatClient / ChatMemory wiring; fake model for demo mode |
+| `ChatConfig.java` | ChatClient / session memory wiring; fake model for demo mode |
 | `templates/index.html` | Chat page, htmx 4 + Alpine.js interaction |
 | `templates/fragments/chat.html` | Opening fragment of one turn (user bubble + AI bubble skeleton) |
 | `static/css/chat.css` | UI styles |
@@ -96,3 +96,5 @@ Tests replace `DeepSeekChatModel` with `@MockitoBean`, no real API key needed:
 ## Blog
 
 [HTMX实现AI流式聊天界面](https://springcamp.cn/spring-ai-htmx-chat/)（Chinese）
+
+The post shows the earlier `ChatMemory`-based version; the code in this module now uses the Session API.

@@ -2,6 +2,9 @@ dependencies {
     implementation 'org.springframework.ai:spring-ai-starter-model-deepseek'
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    // Session API（替代已废弃的 ChatMemory）：advisor 集成 + SessionService 自动装配
+    implementation 'org.springframework.ai:spring-ai-session-advisor'
+    implementation 'org.springframework.ai:spring-ai-autoconfigure-model-session'
 }
 
 dependencyManagement {

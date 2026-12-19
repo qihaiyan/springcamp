@@ -36,7 +36,10 @@ cd springcamp
 | [spring-ai-tanstack-chat](spring-ai-tanstack-chat)                   | Spring AI + TanStack AI（React）流式聊天界面（AG-UI/SSE） | —                                                                  |
 | [spring-mcp](spring-mcp)                                             | Spring MCP（模型上下文协议）集成示例                          | —                                                                  |
 | [spring-advanced-security](spring-advanced-security)                 | Spring Security 高级用法（自定义登录/鉴权）                   | [文章](https://springcamp.cn/spring-advanced-security/)              |
+| [spring-jwt-auth](spring-jwt-auth)                                   | REST 接口 JWT 认证                                   | [文章](https://springcamp.cn/secure-spring-boot-APIs-with-JWT/)      |
 | [spring-cloud-gateway](spring-cloud-gateway)                         | Spring Cloud Gateway 网关示例                        | [文章](https://springcamp.cn/spring-cloud-gateway/)                  |
+| [spring-forwarded-headers](spring-forwarded-headers)                 | 转发头安全默认值（X-Forwarded-* 与 Forwarded）              | [文章](https://springcamp.cn/spring-forwarded-headers/)              |
+| [spring-forwarded-headers-webflux](spring-forwarded-headers-webflux) | 转发头安全默认值（WebFlux 版）                              | [文章](https://springcamp.cn/spring-forwarded-headers/)              |
 | [spring-kafka](spring-kafka)                                         | Spring Kafka 消息示例                                | [文章](https://springcamp.cn/spring-kafka/)                          |
 | [spring-cache](spring-cache)                                         | Spring Cache 缓存抽象                                | [文章](https://springcamp.cn/spring-data-cache/)                     |
 | [spring-aop](spring-aop)                                             | Spring AOP 切面编程                                  | [文章](https://springcamp.cn/spring-boot-aop/)                       |
@@ -46,7 +49,7 @@ cd springcamp
 | [spring-dynamic-scheduler](spring-dynamic-scheduler)                 | 动态定时任务管控                                         | [文章](https://springcamp.cn/spring-dynamic-scheduler/)              |
 | [spring-http-interface](spring-http-interface)                       | Spring Boot 3.2 HTTP Interface 声明式调用             | [文章](https://springcamp.cn/spring-boot-http-interface/)            |
 | [spring-rest-client](spring-rest-client)                             | Spring Boot 3.2 RestClient                       | [文章](https://springcamp.cn/spring-boot-rest-client/)               |
-| [spring-rest-template-log](spring-rest-template-log)                 | RestTemplate 调用与 DNS 超时配置                        | [文章](https://springcamp.cn/spring-resttemplate-dns-timeout/)       |
+| [spring-rest-template-log](spring-rest-template-log)                 | RestClient 调用与 DNS 超时配置                          | [文章](https://springcamp.cn/spring-resttemplate-dns-timeout/)       |
 | [spring-rest-log-request-response](spring-rest-log-request-response) | REST 请求/响应日志                                     | [文章](https://springcamp.cn/spring-rest-log-request-response/)      |
 | [spring-modify-request-body](spring-modify-request-body)             | 统一修改 RequestBody                                 | [文章](https://springcamp.cn/spring-controller-modify-request-body/) |
 | [spring-sse](spring-sse)                                             | Server-Sent Events 服务端推送                         | —                                                                  |

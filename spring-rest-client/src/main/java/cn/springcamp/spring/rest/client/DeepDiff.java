@@ -4,39 +4,52 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class DeepDiff {
-    public <T> T sortNestedStructure(T obj) {
-        if (obj instanceof Map<?, ?> map) {
-            LinkedHashMap<Object, Object> sorted = map.entrySet().stream()
-                    .filter(e -> e.getValue() != null)
-                    .sorted(Comparator.comparing(e -> e.getKey().toString()))
-                    .collect(Collectors.toMap(
-                            Map.Entry::getKey,
-                            entry -> (Object) sortNestedStructure(entry.getValue()),
-                            (oldVal, newVal) -> oldVal,
-                            LinkedHashMap::new
-                    ));
-            return (T) sorted;
-        } else if (obj instanceof List<?> list) {
-            List<Object> sortedList = list.stream()
-                    .map(this::sortNestedStructure)
-                    .collect(Collectors.toList());
 
-            if (areElementsHomogeneous(sortedList)) {
-                sortedList.sort(Comparator.comparing(s -> {
-                    if (s instanceof Map<?, ?> m) {
-                        if (m.containsKey("name")) {
-                            Object nm = m.get("name");
-                            return nm == null ? "" : nm.toString();
-                        }
-                        return "";
-                    }
-                    return s == null ? "" : s.toString();
-                }));
-            }
-            return (T) sortedList;
+    /**
+     * 规范化嵌套结构：Map 按键排序、List 按规则排序，便于之后用 diff 比较。
+     * 入参是 Map 或 List 时返回排序后的新副本，其它类型原样返回。
+     * 返回的已不是入参的具体类型（如 HashMap 会变成 LinkedHashMap），所以返回类型是 Object，不能声明成泛型 T。
+     */
+    public Object sortNestedStructure(Object obj) {
+        if (obj instanceof Map<?, ?> map) {
+            return sortNestedMap(map);
+        } else if (obj instanceof List<?> list) {
+            return sortNestedList(list);
         } else {
             return obj;
         }
+    }
+
+    private Map<Object, Object> sortNestedMap(Map<?, ?> map) {
+        return map.entrySet().stream()
+                .filter(e -> e.getValue() != null)
+                .sorted(Comparator.comparing(e -> e.getKey().toString()))
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        entry -> sortNestedStructure(entry.getValue()),
+                        (oldVal, newVal) -> oldVal,
+                        LinkedHashMap::new
+                ));
+    }
+
+    private List<Object> sortNestedList(List<?> list) {
+        List<Object> sortedList = list.stream()
+                .map(this::sortNestedStructure)
+                .collect(Collectors.toList());
+
+        if (areElementsHomogeneous(sortedList)) {
+            sortedList.sort(Comparator.comparing(s -> {
+                if (s instanceof Map<?, ?> m) {
+                    if (m.containsKey("name")) {
+                        Object nm = m.get("name");
+                        return nm == null ? "" : nm.toString();
+                    }
+                    return "";
+                }
+                return s == null ? "" : s.toString();
+            }));
+        }
+        return sortedList;
     }
 
     private boolean areElementsHomogeneous(List<?> list) {
@@ -56,7 +69,6 @@ public class DeepDiff {
         return diffs;
     }
 
-    @SuppressWarnings("unchecked")
     private void diffInternal(Object l, Object r, String path, List<String> diffs) {
         if (l == null && r == null) return;
         if (l == null) {
@@ -68,9 +80,7 @@ public class DeepDiff {
             return;
         }
 
-        if (l instanceof Map && r instanceof Map) {
-            Map<Object, Object> lm = (Map<Object, Object>) l;
-            Map<Object, Object> rm = (Map<Object, Object>) r;
+        if (l instanceof Map<?, ?> lm && r instanceof Map<?, ?> rm) {
             // 所有 key 的并集
             Set<Object> keys = new TreeSet<>(Comparator.comparing(Object::toString));
             keys.addAll(lm.keySet());
@@ -82,9 +92,7 @@ public class DeepDiff {
             return;
         }
 
-        if (l instanceof List && r instanceof List) {
-            List<Object> ll = (List<Object>) l;
-            List<Object> rl = (List<Object>) r;
+        if (l instanceof List<?> ll && r instanceof List<?> rl) {
             int min = Math.min(ll.size(), rl.size());
             for (int i = 0; i < min; i++) {
                 diffInternal(ll.get(i), rl.get(i), path + "[" + i + "]", diffs);

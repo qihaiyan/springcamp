@@ -16,7 +16,7 @@ Spring AI + HTMX 4 + Alpine.js + Thymeleaf 实现的流式 AI 聊天界面：不
 ## 功能
 
 - **流式输出**：AI 回答通过 SSE（`text/event-stream`）逐 token 流入页面，带打字动画
-- **多轮对话**：服务端 `MessageWindowChatMemory` 按会话 id 保存上下文（最近 20 条）
+- **多轮对话**：服务端会话记忆（Spring AI 的 Session API，内存存储）按会话 id 保存上下文，提示词只带最近 20 条消息
 - **新建会话**：一键换新会话 id，同时清空服务端记忆与页面消息
 - **无前端构建**：htmx/Alpine.js 走 CDN，样式为单个手写 CSS 文件
 
@@ -65,8 +65,8 @@ htmx 4 基于 fetch 重写，随包发布的 `sse` 扩展可以直接消费**普
   `htmx:finally:request`（注意 v4 事件名是冒号风格），天然防止流式期间重复提交
 - **Alpine.js**：监听 `@htmx:before:request`（锁定输入、清空输入框）、`@htmx:finally:request`
   （流结束解锁）、`@htmx:sse:after:message`（每条消息后滚动到底部），管理按钮/空态提示等状态
-- **Spring AI**：`ChatClient` + `MessageChatMemoryAdvisor` 提供带记忆的流式对话，
-  会话 id 通过 `ChatMemory.CONVERSATION_ID` 参数按请求传入
+- **Spring AI**：`ChatClient` + `SessionAdvisors`（Session API，已废弃的 `ChatMemory` 的替代）
+  提供带记忆的流式对话，会话 id 通过 `SessionAdvisors.session(...)` 按请求传入
 - **XSS 防护**：用户消息经 `th:text` 输出、模型 token 输出前手动转义
 
 ## 关键文件
@@ -74,7 +74,7 @@ htmx 4 基于 fetch 重写，随包发布的 `sse` 扩展可以直接消费**普
 | 文件 | 说明 |
 | --- | --- |
 | `ChatController.java` | POST /chat 返回 SSE 流（骨架消息 + 逐 token 的 hx-partial 消息），DELETE 清空会话 |
-| `ChatConfig.java` | ChatClient / ChatMemory 装配，demo 模式假模型 |
+| `ChatConfig.java` | ChatClient / 会话记忆装配，demo 模式假模型 |
 | `templates/index.html` | 聊天页面，htmx 4 + Alpine.js 交互 |
 | `templates/fragments/chat.html` | 一轮对话的开始片段（用户气泡 + AI 气泡骨架） |
 | `static/css/chat.css` | 界面样式 |
@@ -90,3 +90,5 @@ htmx 4 基于 fetch 重写，随包发布的 `sse` 扩展可以直接消费**普
 ## 配套博客
 
 [HTMX实现AI流式聊天界面](https://springcamp.cn/spring-ai-htmx-chat/)
+
+文章里展示的是早期基于 `ChatMemory` 的版本，本模块代码现已改为 Session API。

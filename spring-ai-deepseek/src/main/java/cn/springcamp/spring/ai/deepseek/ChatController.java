@@ -1,9 +1,10 @@
 package cn.springcamp.spring.ai.deepseek;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.part.ReasoningPart;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.deepseek.DeepSeekAssistantMessage;
 import org.springframework.ai.deepseek.DeepSeekChatModel;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +15,7 @@ import reactor.core.publisher.Flux;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/ai")
@@ -45,9 +47,10 @@ public class ChatController {
     @GetMapping("/reasoning")
     public Map<String, String> reasoning(@RequestParam(value = "message", defaultValue = "9.11 和 9.8 哪个大？") String message) {
         ChatResponse response = chatModel.call(new Prompt(message));
-        DeepSeekAssistantMessage output = (DeepSeekAssistantMessage) Objects.requireNonNull(response.getResult()).getOutput();
+        AssistantMessage output = Objects.requireNonNull(response.getResult()).getOutput();
         return Map.of(
-                "reasoning", output.getReasoningContent() != null ? output.getReasoningContent() : "",
+                "reasoning", output.getReasoning().stream().map(ReasoningPart::text).filter(Objects::nonNull)
+                        .collect(Collectors.joining()),
                 "answer", output.getText() != null ? output.getText() : ""
         );
     }

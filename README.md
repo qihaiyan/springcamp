@@ -36,7 +36,10 @@ cd springcamp
 | [spring-ai-tanstack-chat](spring-ai-tanstack-chat)                 | Streaming AI chat UI with TanStack AI (React, AG-UI) | —                                                      |
 | [spring-mcp](spring-mcp)                                           | Spring MCP (Model Context Protocol) server example | —                                                        |
 | [spring-advanced-security](spring-advanced-security)               | Advanced Spring Security (custom login / auth)     | [post](https://springcamp.cn/spring-advanced-security/)  |
+| [spring-jwt-auth](spring-jwt-auth)                                 | JWT authentication for REST APIs                   | [post](https://springcamp.cn/secure-spring-boot-APIs-with-JWT/) |
 | [spring-cloud-gateway](spring-cloud-gateway)                       | Spring Cloud Gateway dynamic routing               | [post](https://springcamp.cn/spring-cloud-gateway/)      |
+| [spring-forwarded-headers](spring-forwarded-headers)               | X-Forwarded-* vs Forwarded headers (Jetty)         | [post](https://springcamp.cn/spring-forwarded-headers/)  |
+| [spring-forwarded-headers-webflux](spring-forwarded-headers-webflux)| X-Forwarded-* vs Forwarded headers (WebFlux)       | [post](https://springcamp.cn/spring-forwarded-headers/)  |
 | [spring-kafka](spring-kafka)                                       | Spring Kafka messaging (3 usage styles)            | [post](https://springcamp.cn/spring-kafka/)              |
 | [spring-cache](spring-cache)                                       | Spring Cache abstraction                           | [post](https://springcamp.cn/spring-data-cache/)         |
 | [spring-aop](spring-aop)                                           | Spring AOP aspects                                 | [post](https://springcamp.cn/spring-boot-aop/)           |
@@ -46,7 +49,7 @@ cd springcamp
 | [spring-dynamic-scheduler](spring-dynamic-scheduler)               | Dynamic scheduled-task control                     | [post](https://springcamp.cn/spring-dynamic-scheduler/)  |
 | [spring-http-interface](spring-http-interface)                     | Spring Boot 3.2 declarative HTTP Interface         | [post](https://springcamp.cn/spring-boot-http-interface/) |
 | [spring-rest-client](spring-rest-client)                           | Spring Boot 3.2 RestClient                         | [post](https://springcamp.cn/spring-boot-rest-client/)   |
-| [spring-rest-template-log](spring-rest-template-log)               | RestTemplate calls + DNS timeout config            | [post](https://springcamp.cn/spring-resttemplate-dns-timeout/) |
+| [spring-rest-template-log](spring-rest-template-log)               | RestClient calls + DNS timeout config              | [post](https://springcamp.cn/spring-resttemplate-dns-timeout/) |
 | [spring-rest-log-request-response](spring-rest-log-request-response) | REST request/response logging                    | [post](https://springcamp.cn/spring-rest-log-request-response/) |
 | [spring-modify-request-body](spring-modify-request-body)           | Modify RequestBody in one place                    | [post](https://springcamp.cn/spring-controller-modify-request-body/) |
 | [spring-sse](spring-sse)                                           | Server-Sent Events push                            | —                                                        |

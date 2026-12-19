@@ -1,7 +1,8 @@
 package cn.springcamp.spring.ai.htmxchat;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.session.SessionService;
+import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Controller;
@@ -33,12 +34,12 @@ import java.util.UUID;
 public class ChatController {
 
     private final ChatClient chatClient;
-    private final ChatMemory chatMemory;
+    private final SessionService sessionService;
     private final TemplateEngine templateEngine;
 
-    public ChatController(ChatClient chatClient, ChatMemory chatMemory, TemplateEngine templateEngine) {
+    public ChatController(ChatClient chatClient, SessionService sessionService, TemplateEngine templateEngine) {
         this.chatClient = chatClient;
-        this.chatMemory = chatMemory;
+        this.sessionService = sessionService;
         this.templateEngine = templateEngine;
     }
 
@@ -58,7 +59,8 @@ public class ChatController {
                 // 后续消息：每个 token 都整段替换 AI 气泡文本，第一个 token 到达时打字动画自然消失
                 chatClient.prompt()
                         .user(message)
-                        .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
+                        // 会话 id 按请求传入；会话不存在时，advisor 会在首次使用时创建
+                        .advisors(SessionAdvisors.session(conversationId))
                         .stream()
                         .content()
                         // SSE 数据会被 htmx 当作 HTML 换入页面，必须先做 HTML 转义
@@ -71,7 +73,7 @@ public class ChatController {
     @DeleteMapping
     @ResponseBody
     public void clear(@RequestParam String conversationId) {
-        chatMemory.clear(conversationId);
+        sessionService.delete(conversationId);
     }
 
     private static ServerSentEvent<String> textEvent(String html) {

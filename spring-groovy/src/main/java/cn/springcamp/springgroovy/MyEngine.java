@@ -29,8 +29,8 @@ public class MyEngine {
 
     public void runScript(int x, int y) throws IllegalAccessException,
             InstantiationException, ResourceException, ScriptException, NoSuchMethodException, InvocationTargetException {
-        Class<GroovyObject> calcClass = engine.loadScriptByName("CalcScript.groovy");
-        GroovyObject calc = calcClass.getDeclaredConstructor().newInstance();
+        Class<?> calcClass = engine.loadScriptByName("CalcScript.groovy");
+        GroovyObject calc = (GroovyObject) calcClass.getDeclaredConstructor().newInstance();
 
         Object result = calc.invokeMethod("calcSum", new Object[]{x, y});
         System.out.println("Result of CalcScript.calcSum() method is " + result);
